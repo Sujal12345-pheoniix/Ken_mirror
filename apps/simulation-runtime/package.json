@@ -1,0 +1,14 @@
+{
+  "name": "@dupli/simulation-runtime",
+  "version": "1.0.0",
+  "description": "Client-side network interceptor and state simulation engine for Dupli mirrors",
+  "main": "dist/runtime.js",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^20.11.24",
+    "typescript": "^5.3.3"
+  }
+}

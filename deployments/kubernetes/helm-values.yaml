@@ -1,0 +1,54 @@
+# ============================================================================
+# DUPLI SIMULATOR - HELM VALUES TEMPLATE
+# ============================================================================
+
+replicaCount: 3
+
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/dupli-backend
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+  hosts:
+    - host: api.dupli.io
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: dupli-api-tls
+      hosts:
+        - api.dupli.io
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1024Mi
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+env:
+  NODE_ENV: "production"
+  DATABASE_URL: "postgresql://postgres_user@aurora-cluster.cluster-xyz.us-east-1.rds.amazonaws.com:5432/dupli"
+  REDIS_URL: "redis://redis-cluster.xyz.cache.amazonaws.com:6379"
+  S3_BUCKET_NAME: "dupli-mirrored-assets"
+  GEMINI_API_KEY: "prod-gemini-key"

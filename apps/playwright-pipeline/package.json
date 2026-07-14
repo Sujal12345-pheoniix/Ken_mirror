@@ -1,0 +1,20 @@
+{
+  "name": "@dupli/playwright-pipeline",
+  "version": "1.0.0",
+  "description": "Intelligent Web Crawling and Asset Capture Pipeline for Dupli Simulation platform",
+  "main": "dist/crawler.js",
+  "scripts": {
+    "build": "tsc",
+    "crawl": "node dist/crawler.js"
+  },
+  "dependencies": {
+    "@nestjs/core": "11.1.28",
+    "playwright": "^1.42.0",
+    "uuid": "^14.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.24",
+    "@types/uuid": "^9.0.8",
+    "typescript": "^5.3.3"
+  }
+}

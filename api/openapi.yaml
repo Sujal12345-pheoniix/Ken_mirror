@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: Dupli Simulator API
+  description: REST API specification for Dupli, an AI-powered Application Simulation Platform. Supporting multi-tenant operations, automated Playwright crawling, DOM capturing, dynamic mocking state, and interactive learner guides.
+  version: 1.0.0
+servers:
+  - url: https://api.dupli.io/v1
+    description: Production gateway
+  - url: http://localhost:3000/api/v1
+    description: Local development backend
+
+paths:
+  /crawler/jobs:
+    post:
+      summary: Trigger website discovery and crawling job
+      operationId: createCrawlerJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tenantId
+                - name
+                - baseUrl
+              properties:
+                tenantId:
+                  type: string
+                  format: uuid
+                  example: "4d9df764-6d9b-4cb0-bf5d-c6a66d8f8a22"
+                name:
+                  type: string
+                  example: "Salesforce CRM Simulation"
+                baseUrl:
+                  type: string
+                  format: uri
+                  example: "https://acme.my.salesforce.com"
+                authConfig:
+                  type: object
+                  description: Optional credentials, logins, or cookie parameters
+      responses:
+        '202':
+          description: Crawler job accepted and queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId:
+                    type: string
+                    example: "cjob_8f9da2c1"
+                  status:
+                    type: string
+                    example: "queued"
+
+  /crawler/jobs/{id}:
+    get:
+      summary: Retrieve crawler job progress details
+      operationId: getCrawlerJobStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job status indicators returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId:
+                    type: string
+                  status:
+                    type: string
+                    enum: [queued, discovering, crawling, understanding, completed, failed]
+                  pagesCrawled:
+                    type: integer
+                    example: 24
+                  assetsCaptured:
+                    type: integer
+                    example: 184
+                  errorLog:
+                    type: string
+                    nullable: true
+
+  /crawler/pages/snapshot:
+    post:
+      summary: Receive and save raw DOM/HTML snapshot
+      operationId: uploadPageSnapshot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - appId
+                - route
+                - title
+                - domHtml
+              properties:
+                appId:
+                  type: string
+                  format: uuid
+                route:
+                  type: string
+                  example: "/accounts/view"
+                title:
+                  type: string
+                  example: "Acme Accounts Overview"
+                domHtml:
+                  type: string
+                  description: Sanitized inner/outer HTML containing cloned DOM tree
+      responses:
+        '200':
+          description: Snapshot successfully saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  snapshotUrl:
+                    type: string
+                    format: uri
+
+  /crawler/sessions/finalize:
+    post:
+      summary: Record user session and authorization cookies
+      operationId: finalizeSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - appId
+                - cookies
+              properties:
+                appId:
+                  type: string
+                  format: uuid
+                cookies:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Cookies recorded and compilation queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+
+  /simulations/envs/{id}/state:
+    get:
+      summary: Retrieve environment state schema and mocking configurations
+      operationId: getSimulationEnvState
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Active simulation mock definition returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  envId:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  initialState:
+                    type: object
+                  apiInterceptRules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        urlPattern:
+                          type: string
+                        method:
+                          type: string
+                        statePath:
+                          type: string
+                  latencyRangeMs:
+                    type: array
+                    items:
+                      type: integer
+                    minItems: 2
+                    maxItems: 2
+
+  /simulations/sessions:
+    post:
+      summary: Create new learner training session
+      operationId: createLearnerSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - workflowId
+                - simEnvId
+                - userId
+              properties:
+                workflowId:
+                  type: string
+                  format: uuid
+                simEnvId:
+                  type: string
+                  format: uuid
+                userId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: Practice session initialized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId:
+                    type: string
+                  currentStepNumber:
+                    type: integer
+                  status:
+                    type: string
+                  startedAt:
+                    type: string
+                    format: date-time
+
+  /simulations/sessions/{id}/events:
+    post:
+      summary: Track learner events and UI telemetry inputs
+      operationId: recordLearnerEvent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - eventType
+              properties:
+                eventType:
+                  type: string
+                  enum: [click, input, navigation, validation_error, step_complete]
+                selector:
+                  type: string
+                payload:
+                  type: object
+                isCorrect:
+                  type: boolean
+      responses:
+        '200':
+          description: Interaction logged successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  timestamp:
+                    type: string
+                    format: date-time
